@@ -50,6 +50,18 @@ label.f input,label.f select,label.f textarea{margin-top:4px;color:var(--ink);fo
 .toast{position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:var(--ink);color:#fff;padding:10px 16px;border-radius:10px;font-size:14px;z-index:9;max-width:90vw}
 .lines{font-size:14px;margin:6px 0 0;padding-left:18px;color:var(--muted)}
 a{color:var(--navy)}
+#tabs{position:fixed;left:0;right:0;bottom:0;z-index:8;display:flex;background:var(--surface);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom,0px)}
+#tabs a{flex:1;display:flex;flex-direction:column;align-items:center;gap:2px;padding:7px 2px 8px;font-size:11px;font-weight:600;color:var(--muted);text-decoration:none;min-height:54px}
+#tabs a span{font-size:19px;line-height:1}#tabs a.on{color:var(--navy)}
+main{padding-bottom:calc(84px + env(safe-area-inset-bottom,0px))!important}
+.fab{bottom:calc(72px + env(safe-area-inset-bottom,0px))!important}
+.toast{bottom:calc(76px + env(safe-area-inset-bottom,0px))!important}
+.kp{display:flex;gap:10px;flex-wrap:wrap}.kp>div{flex:1;min-width:120px}.kp span{display:block;font-size:12px;color:var(--muted);font-weight:600}.kp b{font-size:21px}
+.nums{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:12px}.nums span{display:block;font-size:12px;color:var(--muted)}.nums b{font-size:16px;white-space:nowrap}
+.row2{display:flex;justify-content:space-between;gap:10px;padding:7px 0;border-top:1px solid var(--sunk);font-size:15px}.row2:first-of-type{border-top:0}.row2 b{white-space:nowrap}.row2.big{font-size:17px}
+.floor{border-radius:10px;padding:10px 12px;margin:0 0 12px;background:var(--sunk)}.floor span{display:block;font-size:13px;color:var(--muted);font-weight:600}.floor b{display:block;font-size:19px}.floor small{color:var(--muted)}
+.floor.ok{background:var(--okbg)}.floor.ok b{color:var(--ok)}.floor.warn{background:var(--warnbg)}.floor.warn b{color:var(--warn)}.floor.bad{background:var(--badbg)}.floor.bad b{color:var(--bad)}
+.warnbox{margin-top:10px;background:var(--warnbg);color:var(--warn);border-radius:10px;padding:8px 12px;font-size:14px}
 </style>
 </head>
 <body>
@@ -154,11 +166,13 @@ $("#hb").onclick=()=>{if(back)location.hash=back};
 $("#hs").onclick=sync;
 function route(){const h=location.hash.slice(1)||"/";const p=h.split("/").filter(Boolean);window.scrollTo(0,0);
   if(p[0]==="c"&&p[1]){const id=decodeURIComponent(p[1]);if(p[2]==="edit")return viewEdit(id);if(p[2]==="visite")return viewVisite(id);if(p[2]==="photos")return viewPhotos(id);return viewClient(id)}
-  if(p[0]==="new")return viewEdit(null);return viewList()}
+  if(p[0]==="new")return viewEdit(null);
+  if(p[0]==="d"&&p[1])return viewDevisOne(decodeURIComponent(p[1]));if(p[0]==="d")return viewDevis();if(p[0]==="f")return viewFact();if(p[0]==="a")return viewAchats();if(p[0]==="k")return viewChiffres();
+  return viewList()}
 window.addEventListener("hashchange",route);
 window.addEventListener("online",()=>{setBar();if(OUT.length&&TOK&&Date.now()<TOKEXP)sync()});window.addEventListener("offline",setBar);
 
-function viewList(){head("J2CP · Clients");const L=allClients().sort((a,b)=>cSortKey(a).localeCompare(cSortKey(b),"fr",{sensitivity:"base"}));const q=sessionStorage.getItem("q")||"";
+function viewList(){head("J2CP · Clients");tabbar("/");const L=allClients().sort((a,b)=>cSortKey(a).localeCompare(cSortKey(b),"fr",{sensitivity:"base"}));const q=sessionStorage.getItem("q")||"";
   $("#app").innerHTML=`<div id="bar" class="bar"></div>${DATA?`<div class="search"><input id="q" type="search" placeholder="Rechercher un client, une ville…" value="${esc(q)}" aria-label="Rechercher"></div><div class="list" id="L"></div>`:`<div class="card"><p style="margin-top:0">Connecte-toi à ton compte Google pour charger tes clients, devis et factures sur ce téléphone. Ensuite, tout reste consultable sans réseau.</p><button class="btn primary block" data-sync2>Se connecter à Google</button></div>`}
   <a class="btn primary fab" href="#/new">+ Prospect</a>`;
   setBar();const s2=document.querySelector("[data-sync2]");if(s2)s2.onclick=sync;
@@ -168,7 +182,7 @@ function viewList(){head("J2CP · Clients");const L=allClients().sort((a,b)=>cSo
     $("#L").innerHTML=F.length?F.map(c=>{const n=docsOf(c.id).length;const pend=OUT.some(o=>o.clientId===c.id);return `<a class="item" href="#/c/${encodeURIComponent(c.id)}"><div class="grow"><div class="t">${esc(cName(c))}</div><div class="s">${esc([c.city,c.phone].filter(Boolean).join(" · "))}</div></div>${pend?'<span class="pill warn">à envoyer</span>':n?`<span class="pill">${n} doc.</span>`:""}</a>`}).join(""):`<div class="empty">Aucun client trouvé.</div>`};
   $("#q").oninput=draw;draw()}
 
-function viewClient(id){const c=clientView(id);if(!c){location.hash="/";return}head(cName(c),"#/");
+function viewClient(id){const c=clientView(id);if(!c){location.hash="/";return}head(cName(c),"#/");tabbar("/");
   const D=docsOf(id);const tel=[c.phone,c.phone2].filter(Boolean);const adr=[c.address,[c.zip,c.city].filter(Boolean).join(" ")].filter(Boolean).join(", ");
   const vis=OUT.filter(o=>o.clientId===id&&o.kind!=="client");
   $("#app").innerHTML=`<div id="bar" class="bar"></div>
@@ -178,7 +192,7 @@ function viewClient(id){const c=clientView(id);if(!c){location.hash="/";return}h
     <div class="btns" style="margin-top:12px"><a class="btn" href="#/c/${encodeURIComponent(id)}/edit">Modifier la fiche</a><button class="btn" id="addct" type="button">👤 Ajouter aux contacts</button></div></div>
   <div class="btns" style="margin-bottom:12px"><a class="btn primary" style="flex:1" href="#/c/${encodeURIComponent(id)}/visite">📝 Fiche de découverte</a><a class="btn primary" style="flex:1" href="#/c/${encodeURIComponent(id)}/photos">📷 Photos</a></div>
   ${vis.length?`<div class="card"><h2>En attente d'envoi</h2>${vis.map(o=>`<div class="s">${o.kind==="visite"?"Fiche de découverte":"Photos"} · ${new Date(o.at).toLocaleString("fr-FR",{day:"2-digit",month:"2-digit",hour:"2-digit",minute:"2-digit"})}${o.photos&&o.photos.length?" · "+o.photos.length+" photo(s)":""}</div>`).join("")}</div>`:""}
-  <div class="card"><h2>Devis et factures</h2>${D.length?`<div class="list" style="border:0">${D.map(d=>{const st=STATUS[d.status]||[d.status||"",""];return `<div class="item" style="padding-left:0;padding-right:0;display:block"><div style="display:flex;gap:8px;align-items:center"><div class="grow"><div class="t">${esc((TYPE[d.type]||d.type)+" "+(d.number||"(brouillon)"))}</div><div class="s">${fdate(d.date)}</div></div>${st[0]?`<span class="pill ${st[1]}">${esc(st[0])}</span>`:""}${d.number?`<button class="btn" data-pdf="${esc(d.number)}" type="button" style="padding:6px 10px">📄 PDF</button>`:""}</div>${(d.lines||[]).filter(l=>!l.text&&l.label).length?`<ul class="lines">${(d.lines||[]).filter(l=>!l.text&&l.label).slice(0,6).map(l=>`<li>${esc((l.qty&&+l.qty!==1?l.qty+" × ":"")+l.label)}</li>`).join("")}</ul>`:""}</div>`}).join("")}</div>`:`<p class="muted" style="margin:0">Aucun document.</p>`}</div>
+  <div class="card"><h2>Devis et factures</h2>${D.length?`<div class="list" style="border:0">${D.map(d=>{const st=STATUS[d.status]||[d.status||"",""];return `<div class="item" style="padding-left:0;padding-right:0;display:block"><div style="display:flex;gap:8px;align-items:center"><div class="grow"><div class="t">${d.type==="devis"?`<a href="#/d/${encodeURIComponent(d.id)}">${esc("Devis "+(d.number||"(brouillon)"))} ›</a>`:esc((TYPE[d.type]||d.type)+" "+(d.number||"(brouillon)"))}</div><div class="s">${fdate(d.date)}</div></div>${st[0]?`<span class="pill ${st[1]}">${esc(st[0])}</span>`:""}${d.number?`<button class="btn" data-pdf="${esc(d.number)}" type="button" style="padding:6px 10px">📄 PDF</button>`:""}</div>${(d.lines||[]).filter(l=>!l.text&&l.label).length?`<ul class="lines">${(d.lines||[]).filter(l=>!l.text&&l.label).slice(0,6).map(l=>`<li>${esc((l.qty&&+l.qty!==1?l.qty+" × ":"")+l.label)}</li>`).join("")}</ul>`:""}</div>`}).join("")}</div>`:`<p class="muted" style="margin:0">Aucun document.</p>`}</div>
   <div class="card"><h2>Fichiers (PDF, photos)</h2><div id="files"><p class="muted" style="margin:0">Chargement…</p></div></div>`;
   {const a=$("#addct");if(a)a.onclick=ev=>{ev.preventDefault();const u=URL.createObjectURL(new Blob([vcard(c)],{type:"text/vcard"}));const l=document.createElement("a");l.href=u;l.download=(ctName(c)||"contact").replace(/[\\/:*?"<>|]/g,"-")+".vcf";document.body.appendChild(l);l.click();l.remove();setTimeout(()=>URL.revokeObjectURL(u),60000);
     if(typeof toast==="function")toast("Fiche contact téléchargée : ouvre-la depuis la notification, puis choisis Contacts");else alert("Fiche contact téléchargée.\nOuvre-la depuis la notification de téléchargement, puis choisis Contacts pour l'enregistrer dans ton compte Google.")}}
@@ -272,6 +286,245 @@ function viewPhotos(id){const c=clientView(id);if(!c){location.hash="/";return}h
     $("#send").onclick=async()=>{await outPut({id:"m_"+uid(),at:Date.now(),kind:"photos",clientId:id,clientDir:dirName(c),note:$("#note").value.trim(),photos:P.map(p=>({blob:p.blob}))});OUT=await outAll();
       toast(P.length+" photo(s) en attente d'envoi");location.hash="#/c/"+encodeURIComponent(id);if(navigator.onLine&&TOK&&Date.now()<TOKEXP)sync()}};
   draw()}
+
+
+/* ===================== Consultation (lecture seule) ===================== */
+const S={get settings(){return (DATA&&DATA.settings)||{}}};
+const num = v => {const n=parseFloat(String(v??"").replace(",",".").replace(/\s/g,""));return isFinite(n)?n:0};
+const fnum = (n,d=2)=> Number(n).toLocaleString("fr-FR",{minimumFractionDigits:d,maximumFractionDigits:d}).replace(/[  ]/g," ");
+const eur = c => fnum(c/100)+" €";
+const pct = n => fnum(n, Number.isInteger(n)?0:(Math.round(n*10)===n*10?1:2))+" %";
+const TVAS=[20,10,5.5,0];
+const TVA_TXT10="En qualité de preneur de la prestation, le client atteste que les travaux sont réalisés dans un local à usage d'habitation achevé depuis plus de deux ans, et qu'ils n'ont pas concouru à la production d'un immeuble neuf ni augmenté la surface de plancher de plus de 10 % (art. 279-0 bis du CGI). Le taux réduit de TVA mentionné sur le présent document est donc applicable.";
+const TVA_TXT55="En qualité de preneur de la prestation, le client atteste que les travaux sont réalisés dans un local à usage d'habitation achevé depuis plus de deux ans, qu'ils n'ont pas concouru à la production d'un immeuble neuf ni augmenté la surface de plancher de plus de 10 %, et qu'ils constituent des travaux d'amélioration de la qualité énergétique (art. 278-0 bis A du CGI). Le taux réduit de TVA mentionné sur le présent document est donc applicable.";
+const tvaMention=d=>(d&&(d.lines||[]).some(l=>!l.text&&num(l.tva)===5.5))?TVA_TXT55:TVA_TXT10;
+const hasReducedTva=(d,s)=>!(s&&s.franchise)&&(d.lines||[]).some(l=>num(l.tva)===5.5||num(l.tva)===10);
+const UNITS=["U","F","m","ml","h","j","lot","ens"];
+const TYPE_LABEL={devis:"Devis",facture:"Facture",acompte:"Facture d'acompte",avoir:"Avoir"};
+const PREFIX={devis:"D",facture:"F",acompte:"F",avoir:"A"};
+const COUNTER_KEY={devis:"devis",facture:"facture",acompte:"facture",avoir:"avoir"};
+
+/* ---------- calcul (centimes, arrondis à la ligne puis par taux) ---------- */
+const DIF_DEFAULT={A:1,B:1.2,C:1.45};
+function difLevels(){const s=(typeof S!=="undefined"&&S.settings)||{};
+  if(Array.isArray(s.difLevels)&&s.difLevels.length) return s.difLevels;
+  const lb={A:"facile",B:"intermédiaire",C:"compliqué"};
+  return ["A","B","C"].map(k=>({k,label:lb[k],coef:(s.difCoefs&&num(s.difCoefs[k]))||DIF_DEFAULT[k]}));}
+function difCoefOf(k){const L=difLevels().find(x=>x.k===k);return L?(num(L.coef)||1):1}
+const fcoef=v=>fnum(v,2).replace(/,?0+$/,"");
+function difApplies(l){if(l.difApply===true)return true;if(l.difApply===false)return false;return l.kind==="mo"&&l.usage!=="Entretien"}
+function effPu(l,doc){const c=l.difLevel?(num(l.difCoef)||1):(num(doc&&doc.difCoef)||1);return difApplies(l)&&c!==1?Math.round(num(l.pu)*c*100)/100:num(l.pu)}
+/* document émis en franchise de TVA (ex. avant le passage au réel) */
+function docS(d){const s=S.settings||{};return d&&d.franchise?{...s,franchise:true}:s}
+function calc(doc, franchise){ if(doc&&doc.franchise) franchise=true;
+  const lines=(doc.lines||[]).map(l=>{
+    if(l.text||(!l.articleId&&!num(l.qty)&&!l.offered)) return {brut:0,rem:0,net:0,tva:null,cost:0,eco:0,hasCost:false,kind:"text",mo:0};
+    const brut=l.offered?0:Math.round(num(l.qty)*effPu(l,doc)*100);
+    const rem=Math.round(brut*num(l.remise)/100);
+    const cost=Math.round(num(l.qty)*(num(l.cost)+num(l.eco))*100);
+    const eco=Math.round(num(l.qty)*num(l.eco)*100);
+    const mo = l.kind==="kit" ? Math.min(1,Math.max(0,num(l.moShare))) : (l.kind==="mo"?1:0);
+    return {brut, rem, net:brut-rem, tva: franchise?0:num(l.tva), cost, eco, hasCost:num(l.cost)>0, kind:l.kind||"marchandise", mo};
+  });
+  const sumBrut=lines.reduce((a,l)=>a+l.brut,0);
+  const sumLineRem=lines.reduce((a,l)=>a+l.rem,0);
+  const sumNet=sumBrut-sumLineRem;
+  const byRate={};
+  lines.forEach(l=>{if(l.kind==="text")return;byRate[l.tva]=(byRate[l.tva]||0)+l.net});
+  const rates=Object.keys(byRate).map(Number).sort((a,b)=>b-a);
+  const split=gr=>{let left=gr;const bs=[];rates.forEach((r,i)=>{const share=i===rates.length-1?left:(sumNet?Math.round(gr*byRate[r]/sumNet):0);left-=share;const base=byRate[r]-share;bs.push({rate:r,base,tva:Math.round(base*r/100)})});return bs};
+  const tvaOff=!!doc.tvaOfferte&&!franchise&&sumNet>0;
+  let globalRem;
+  if(tvaOff){ // remise commerciale « TVA offerte » : TTC final = HT avant remise, au centime près
+    const k=rates.reduce((a,r)=>a+byRate[r]/sumNet*(1+r/100),0)||1;
+    // arrondi toujours en faveur du client : TTC = HT avant remise, sinon le plus proche en dessous (jamais au-dessus)
+    let g0=Math.round(sumNet-sumNet/k),best=null,bt=-Infinity;
+    for(let dlt=-6;dlt<=6;dlt++){const gr=g0+dlt;const bs=split(gr);const ttc0=sumNet-gr+bs.reduce((a,b)=>a+b.tva,0);if(ttc0<=sumNet&&(ttc0>bt||(ttc0===bt&&gr<best))){bt=ttc0;best=gr}}
+    if(best===null) best=g0+6;
+    globalRem=best;
+  } else globalRem=Math.round(sumNet*num(doc.globalRemise)/100);
+  const bases=split(globalRem);
+  const ht=sumNet-globalRem;
+  const tva=bases.reduce((a,b)=>a+b.tva,0);
+  const ttc=ht+tva;
+  const acomptes=Math.round(num(doc.acomptesVerses)*100);
+  const acompteDevis=Math.round(ttc*num(doc.acomptePct)/100);
+  const cost=lines.reduce((a,l)=>a+l.cost,0);
+  const ecoTotal=lines.reduce((a,l)=>a+l.eco,0);
+  const ratio=sumNet?ht/sumNet:0; // la remise globale se répartit au prorata
+  const htMo=Math.round(lines.reduce((a,l)=>a+l.net*l.mo,0)*ratio);
+  const marge=ht-cost;
+  return {lines,sumBrut,sumLineRem,sumNet,globalRem,tvaOff,ht,bases,tva,ttc,acomptes,net:ttc-acomptes,acompteDevis,solde:ttc-acompteDevis,
+    cost,ecoTotal,marge,tauxMarge:cost?marge/cost*100:null,tauxMarque:ht?marge/ht*100:null,coef:cost?ht/cost:null,
+    htMo,htMd:ht-htMo,noCost:lines.filter((l,i)=>!l.hasCost&&l.mo<1&&(doc.lines[i].label||"")&&(num(doc.lines[i].pu)||doc.lines[i].articleId)).length,noCostList:lines.map((l,i)=>(!l.hasCost&&l.mo<1&&(doc.lines[i].label||"")&&(num(doc.lines[i].pu)||doc.lines[i].articleId))?{i,label:doc.lines[i].label}:null).filter(Boolean)};
+}
+window.__calc=calc; // utilisé pour les tests
+
+/* ---------- micro-entreprise : cotisations et impôt sur le CA HT ---------- */
+const RATE_ROWS=[["soc","Cotisations sociales"],["imp","Imposition (versement libératoire)"],["cfp","Formation professionnelle"],["ch","Taxe frais de chambre consulaire"]];
+const DEFAULT_RATES={s_soc:21.2,s_imp:1.7,s_cfp:0.3,s_ch:0.044,m_soc:12.3,m_imp:1.0,m_cfp:0.1,m_ch:0.015,tvaAchat:20};
+function rate(s,k){const v=s&&s.rates&&s.rates[k];return v===undefined||v===""||v===null?DEFAULT_RATES[k]:num(v)}
+function fiscal(c,s){
+  const part=(base,p)=>{const rows=RATE_ROWS.map(([k,l])=>({k,l,r:rate(s,p+"_"+k),v:Math.round(base*rate(s,p+"_"+k)/100)}));return {base,rows,total:rows.reduce((a,x)=>a+x.v,0)}};
+  const sv=part(c.htMo,"s"), md=part(c.htMd,"m");
+  const total=sv.total+md.total;
+  const net=c.marge-total;
+  const tvaCol=c.tva;
+  const tvaDed=s&&s.franchise?0:Math.round(c.cost*rate(s,"tvaAchat")/100);
+  return {sv,md,total,net,netPct:c.ht?net/c.ht*100:null,tvaCol,tvaDed,tvaNet:tvaCol-tvaDed};
+}
+window.__fiscal=fiscal;
+
+const mOf=s=>String(s||"").slice(0,7);
+const today=()=>new Date().toISOString().slice(0,10);
+const MOIS=["janv.","févr.","mars","avr.","mai","juin","juil.","août","sept.","oct.","nov.","déc."];
+const mLabel=m=>{const [y,mm]=String(m).split("-");return (MOIS[+mm-1]||m)+" "+y};
+const eu0=c=>Math.round(c/100).toLocaleString("fr-FR").replace(/[  ]/g," ")+" €";
+const all=t=>DATA?Object.values(DATA).filter(x=>x&&x.t===t):[];
+const docName=d=>(d.client&&d.client.name)||cName(DATA&&DATA[d.clientId])||"(sans client)";
+const isArchD=d=>d.type==="devis"&&!!d.archived;
+function invInfo(d){const s=docS(d);const c=calc(d,s.franchise);const sign=d.type==="avoir"?-1:1;const enc=d.type==="facture"&&c.acomptes?c.net:c.ttc;const ratio=c.ttc?enc/c.ttc:1;
+  return {ttc:sign*enc,ht:Math.round(sign*c.ht*ratio),htMo:Math.round(sign*c.htMo*ratio),htMd:Math.round(sign*c.htMd*ratio),tva:Math.round(sign*c.tva*ratio)}}
+function urssafEst(md,mo){const st=S.settings;const a=Math.round(md/100),b=Math.round(mo/100);return RATE_ROWS.filter(([k])=>k!=="ch").reduce((s,[k])=>s+Math.round(a*rate(st,"m_"+k)/100)+Math.round(b*rate(st,"s_"+k)/100),0)*100}
+const treso=()=>S.settings.treso||{};
+/* achats (mêmes règles que l'appli PC) */
+const ASSUR_RE=/assur|\bmma\b|\baxa\b|\bergo\b|solly|\bmaaf\b|macif|allianz|generali|hiscox|groupama|matmut|\bmaif\b|april\b/i;
+const achatTtc=a=>a.ttc!=null&&a.ttc!==""?num(a.ttc):(a.vent||[]).reduce((s,v)=>s+num(v.ht)+(a.autoliq?0:num(v.tva)),0);
+const achatTvaEff=a=>a.autoliq||(ASSUR_RE.test(String(a.tiers||"")+" "+String(a.fichier||""))&&!a.assurTva)?0:(a.vent||[]).reduce((s,v)=>s+num(v.tva),0);
+const achatJustif=a=>a.justif!==undefined?!!a.justif:!!((a.pdf&&a.pdf.path)||a.fichier||String(a.numero||"").trim());
+const achatBaseM=a=>mOf(a.dateFacture||a.datePaiement||a.dateExig||"");
+const nextM=m=>{const [y,mm]=String(m).split("-").map(Number);return mm===12?(y+1)+"-01":y+"-"+String(mm+1).padStart(2,"0")};
+function achatDedM(a){if(!achatJustif(a))return "";if(a.ca3m)return a.ca3m;const b=achatBaseM(a);if(!b)return "";const u=treso().tvaUntil;return u&&b<=u?nextM(u):b}
+const supKey=t=>String(t||"?").normalize("NFD").replace(/[̀-ͯ]/g,"").toLowerCase().replace(/\(.*$/,"").split(/[^a-z0-9]+/).filter(x=>x.length>=4)[0]||String(t||"?").toLowerCase();
+
+/* barre d'onglets */
+const TABS=[["/","Clients","👤"],["/d","Devis","📋"],["/f","Factures","🧾"],["/a","Achats","📦"],["/k","Chiffres","📊"]];
+function tabbar(cur){let t=document.getElementById("tabs");if(!t){t=document.createElement("nav");t.id="tabs";document.body.appendChild(t)}
+  t.innerHTML=TABS.map(([h,l,i])=>`<a href="#${h}" class="${cur===h?"on":""}"><span aria-hidden="true">${i}</span>${l}</a>`).join("")}
+function noData(){$("#app").innerHTML=`<div id="bar" class="bar"></div><div class="card"><p style="margin-top:0">Touche « Synchro » pour charger tes données.</p></div>`;setBar()}
+const chips=(key,opts,cur)=>`<div class="chips">${opts.map(([k,l])=>`<button type="button" class="chip ${cur===k?"on":""}" data-chip="${key}" data-v="${k}">${l}</button>`).join("")}</div>`;
+const bindChips=(fn)=>document.querySelectorAll("[data-chip]").forEach(b=>b.onclick=()=>{sessionStorage.setItem(b.dataset.chip,b.dataset.v);fn()});
+const ss=(k,d)=>sessionStorage.getItem(k)||d;
+
+/* rentabilité d'un devis */
+function rentab(d){const s=docS(d);const c=calc(d,s.franchise);const f=fiscal(c,s);
+  let h=0;(d.lines||[]).forEach(l=>{if(l.text)return;const u=String(l.unit||"").toLowerCase();if(u==="h")h+=num(l.qty);else if(u==="j")h+=num(l.qty)*7});
+  return {c,f,h,net:f.net}}
+
+/* ---- devis ---- */
+function viewDevis(){head("J2CP · Devis");tabbar("/d");if(!DATA)return noData();
+  const flt=ss("dv_f","cours"),q=ss("dv_q","");
+  const ok={cours:d=>["brouillon","envoye","oral"].includes(d.status||"brouillon"),acc:d=>d.status==="accepte",ref:d=>d.status==="refuse",tous:()=>true}[flt];
+  const L=all("doc").filter(d=>d.type==="devis"&&!isArchD(d)&&ok(d)).sort((a,b)=>String(b.date||"").localeCompare(String(a.date||"")));
+  const pend=all("doc").filter(d=>d.type==="devis"&&!isArchD(d)&&!d.alt&&["envoye","oral"].includes(d.status)).reduce((s,d)=>s+calc(d,docS(d).franchise).ttc,0);
+  $("#app").innerHTML=`<div id="bar" class="bar"></div>
+  <div class="card kp"><div><span>Devis envoyés en attente</span><b>${eu0(pend)}</b></div></div>
+  ${chips("dv_f",[["cours","En cours"],["acc","Acceptés"],["ref","Refusés"],["tous","Tous"]],flt)}
+  <div class="search"><input id="q" type="search" placeholder="Client, n° de devis…" value="${esc(q)}" aria-label="Rechercher"></div><div class="list" id="L"></div>`;
+  setBar();bindChips(viewDevis);
+  const draw=()=>{const t=$("#q").value.trim().toLowerCase();sessionStorage.setItem("dv_q",$("#q").value);
+    const F=L.filter(d=>!t||[docName(d),d.number,d.project,(d.client||{}).city].join(" ").toLowerCase().includes(t));
+    $("#L").innerHTML=F.length?F.map(d=>{const r=rentab(d);const st=STATUS[d.status||"brouillon"]||[d.status,""];
+      return `<a class="item" href="#/d/${encodeURIComponent(d.id)}"><div class="grow"><div class="t">${esc(docName(d))}</div><div class="s">${esc((d.number||"brouillon")+(d.alt?" · variante":"")+" · "+fdate(d.date))}</div></div><div style="text-align:right"><div class="t">${eu0(r.c.ttc)}</div><div class="s" style="color:${r.net>=0?"var(--ok)":"var(--bad)"}">net ${eu0(r.net)}</div></div><span class="pill ${st[1]}">${esc(st[0])}</span></a>`}).join(""):`<div class="empty">Aucun devis.</div>`};
+  $("#q").oninput=draw;draw()}
+
+function viewDevisOne(id){const d=DATA&&DATA[id];if(!d){location.hash="/d";return}head(d.number||"Devis","#/d");tabbar("/d");
+  const {c,f,h,net}=rentab(d);const st=STATUS[d.status||"brouillon"]||[d.status,""];
+  const htLessCot=c.ht-f.total;const kFloor=htLessCot>0?c.cost/htLessCot:1; // prix plancher (bénéfice 0) = TTC × kFloor
+  const netAt=k=>Math.round(htLessCot*k-c.cost);
+  let want;try{want=localStorage.getItem("j2cp_nego_min")}catch(e){}
+  want=want!=null&&want!==""?num(want):Math.max(0,Math.round(net/100*0.5/50)*50);
+  const lines=(d.lines||[]).map((l,i)=>({l,x:c.lines[i]})).filter(o=>o.l.text||o.x.kind!=="text"||o.l.label);
+  $("#app").innerHTML=`<div id="bar" class="bar"></div>
+  <div class="card"><div style="display:flex;gap:8px;align-items:flex-start"><div class="grow"><h2 style="text-transform:none;letter-spacing:0;font-size:17px;color:var(--ink);margin:0">${esc(docName(d))}</h2><div class="s muted">${esc((d.number||"brouillon")+" · "+fdate(d.date)+(d.project?" · "+d.project:""))}</div></div><span class="pill ${st[1]}">${esc(st[0])}</span></div>
+    <div class="nums"><div><span>HT</span><b>${eur(c.ht)}</b></div><div><span>TVA</span><b>${eur(c.tva)}</b></div><div><span>TTC</span><b>${eur(c.ttc)}</b></div></div></div>
+  <div class="card"><h2>Rentabilité</h2>
+    <div class="row2"><span>Achats (matériel, fournitures)</span><b>${eur(c.cost)}</b></div>
+    <div class="row2"><span>Marge brute</span><b>${eur(c.marge)}</b></div>
+    <div class="row2"><span>Cotisations et impôt estimés</span><b>− ${eur(f.total)}</b></div>
+    <div class="row2 big"><span>Bénéfice net</span><b style="color:${net>=0?"var(--ok)":"var(--bad)"}">${eur(net)}</b></div>
+    <div class="s muted">${c.ht?Math.round(net/c.ht*100)+" % du HT":""}${h?" · "+h+" h de main-d'œuvre, soit "+eur(Math.round(net/h))+" de l'heure":""}</div>
+    ${c.noCost?`<div class="warnbox">${c.noCost} ligne(s) sans prix d'achat : le bénéfice réel est plus bas que ça.</div>`:""}</div>
+  <div class="card"><h2>Jusqu'où négocier</h2>
+    <div class="floor"><span>Prix plancher, bénéfice 0</span><b>${eur(Math.round(c.ttc*kFloor))} TTC</b><small>remise max ${eur(Math.round(c.ttc*(1-kFloor)))} · ${(Math.max(0,1-kFloor)*100).toFixed(1).replace(".",",")} %</small></div>
+    <label class="f">Bénéfice que je veux garder au minimum (€)<input id="want" inputmode="decimal" value="${esc(String(want))}"></label>
+    <div id="wantRes" class="floor ok"></div>
+    <label class="f">Prix demandé par le client (TTC)<input id="ask" inputmode="decimal" placeholder="ex. ${Math.round(c.ttc/100*0.9)}"></label>
+    <div id="askRes"></div>
+    <label class="f" style="margin-top:6px">Simuler une remise : <b id="rv">0 %</b><input type="range" id="rg" min="0" max="${Math.max(1,Math.ceil((1-kFloor)*1000)/10)}" step="0.5" value="0" style="padding:0;border:0"></label>
+    <div id="rgRes" class="s"></div></div>
+  <div class="card"><details><summary style="font-weight:700;cursor:pointer">Lignes du devis (${lines.filter(o=>!o.l.text).length})</summary>
+    ${lines.map(({l,x})=>l.text?`<div class="s muted" style="margin-top:8px;font-weight:700">${esc(l.text===true?l.label:l.text||l.label||"")}</div>`:`<div class="row2" style="align-items:flex-start"><span>${esc(l.label||"")}<br><small class="muted">${esc(num(l.qty)+" "+(l.unit||"")+" × "+eur(Math.round(num(l.pu)*100))+(num(l.remise)?" − "+l.remise+" %":"")+(num(l.cost)?" · achat "+eur(Math.round(num(l.cost)*100)):""))}</small></span><b>${eur(x.net)}</b></div>`).join("")}</details></div>`;
+  setBar();
+  const kAtNet=n=>htLessCot>0?(n+c.cost)/htLessCot:1;
+  const upd=()=>{const w=num($("#want").value)*100;try{localStorage.setItem("j2cp_nego_min",$("#want").value)}catch(e){}
+    const k=kAtNet(w);const r=$("#wantRes");
+    if(k>=1){r.className="floor bad";r.innerHTML=`<span>Pas de marge de négociation</span><b>Le devis rapporte déjà moins de ${eur(w)}</b>`}
+    else{r.className="floor ok";r.innerHTML=`<span>Pour garder ${eur(w)} de bénéfice</span><b>Descendre jusqu'à ${eur(Math.round(c.ttc*k))} TTC</b><small>remise max ${eur(Math.round(c.ttc*(1-k)))} · ${((1-k)*100).toFixed(1).replace(".",",")} %</small>`}
+    const a=num($("#ask").value)*100;const ar=$("#askRes");
+    if(a>0){const n=netAt(a/c.ttc);ar.innerHTML=`<div class="floor ${n>=w?"ok":n>=0?"warn":"bad"}"><span>À ${eur(a)} TTC (remise ${eur(c.ttc-a)})</span><b>Bénéfice ${eur(n)}</b><small>${n>=w?"au-dessus de ton minimum ✓":n>=0?"rentable mais sous ton minimum":"tu perds de l'argent"}${h?" · "+eur(Math.round(n/h))+" de l'heure":""}</small></div>`}else ar.innerHTML="";
+    const p=num($("#rg").value);$("#rv").textContent=String(p).replace(".",",")+" %";const kk=1-p/100;const n2=netAt(kk);
+    $("#rgRes").innerHTML=`Prix ${eur(Math.round(c.ttc*kk))} TTC · remise ${eur(Math.round(c.ttc*(1-kk)))} · bénéfice <b style="color:${n2>=0?"var(--ok)":"var(--bad)"}">${eur(n2)}</b>${h?" · "+eur(Math.round(n2/h))+"/h":""}`};
+  ["want","ask","rg"].forEach(i=>$("#"+i).oninput=upd);upd()}
+
+/* ---- factures ---- */
+function viewFact(){head("J2CP · Factures");tabbar("/f");if(!DATA)return noData();
+  const flt=ss("fa_f","enc"),q=ss("fa_q","");const td=today();
+  const base=all("doc").filter(d=>d.type!=="devis"&&d.number);
+  const L=base.filter(d=>flt==="enc"?d.status!=="payee"&&d.type!=="avoir":flt==="pay"?d.status==="payee":true).sort((a,b)=>String(b.date||"").localeCompare(String(a.date||"")));
+  const due=base.filter(d=>d.status!=="payee"&&d.type!=="avoir").reduce((s,d)=>s+invInfo(d).ttc,0);
+  const late=base.filter(d=>d.status!=="payee"&&d.type!=="avoir"&&d.dueDate&&d.dueDate<td);
+  $("#app").innerHTML=`<div id="bar" class="bar"></div>
+  <div class="card kp"><div><span>À encaisser</span><b>${eu0(due)}</b></div><div><span>En retard</span><b style="color:${late.length?"var(--bad)":"inherit"}">${late.length}</b></div></div>
+  ${chips("fa_f",[["enc","À encaisser"],["pay","Réglées"],["tous","Toutes"]],flt)}
+  <div class="search"><input id="q" type="search" placeholder="Client, n°…" value="${esc(q)}" aria-label="Rechercher"></div><div class="list" id="L"></div>`;
+  setBar();bindChips(viewFact);
+  const draw=()=>{const t=$("#q").value.trim().toLowerCase();sessionStorage.setItem("fa_q",$("#q").value);
+    const F=L.filter(d=>!t||[docName(d),d.number].join(" ").toLowerCase().includes(t));
+    $("#L").innerHTML=F.length?F.map(d=>{const i=invInfo(d);const lt=d.status!=="payee"&&d.type!=="avoir"&&d.dueDate&&d.dueDate<td;const st=lt?["En retard","bad"]:(STATUS[d.status]||[d.status||"",""]);
+      return `<a class="item" href="#/c/${encodeURIComponent(d.clientId||"")}"><div class="grow"><div class="t">${esc(docName(d))}</div><div class="s">${esc((TYPE[d.type]||d.type)+" "+d.number+" · "+fdate(d.date)+(d.status==="payee"&&d.paidAt?" · réglée le "+fdate(d.paidAt):d.dueDate?" · échéance "+fdate(d.dueDate):""))}</div></div><div class="t" style="white-space:nowrap">${eur(i.ttc)}</div><span class="pill ${st[1]}">${esc(st[0])}</span></a>`}).join(""):`<div class="empty">Aucune facture.</div>`};
+  $("#q").oninput=draw;draw()}
+
+/* ---- achats ---- */
+function viewAchats(){head("J2CP · Achats");tabbar("/a");if(!DATA)return noData();
+  const A=all("achat");const fs=ss("ac_s",""),fm=ss("ac_m",""),q=ss("ac_q","");
+  const names={};A.forEach(a=>{const k=supKey(a.tiers);(names[k]=names[k]||{})[a.tiers||"?"]=1});const lab=k=>Object.keys(names[k]||{})[0]||k;
+  const ms=[...new Set(A.map(achatBaseM).filter(Boolean))].sort().reverse();
+  $("#app").innerHTML=`<div id="bar" class="bar"></div>
+  <div class="two" style="margin-bottom:8px"><select id="fs" aria-label="Fournisseur"><option value="">Tous les fournisseurs</option>${Object.keys(names).sort((a,b)=>lab(a).localeCompare(lab(b),"fr")).map(k=>`<option value="${esc(k)}" ${fs===k?"selected":""}>${esc(lab(k))}</option>`).join("")}</select>
+  <select id="fm" aria-label="Mois"><option value="">Tous les mois</option>${ms.map(m=>`<option value="${m}" ${fm===m?"selected":""}>${mLabel(m)}</option>`).join("")}</select></div>
+  <div class="search"><input id="q" type="search" placeholder="N° ou montant…" value="${esc(q)}" aria-label="Rechercher"></div><div id="T"></div><div class="list" id="L"></div>`;
+  setBar();
+  $("#fs").onchange=()=>{sessionStorage.setItem("ac_s",$("#fs").value);viewAchats()};$("#fm").onchange=()=>{sessionStorage.setItem("ac_m",$("#fm").value);viewAchats()};
+  const draw=()=>{const t=$("#q").value.trim().toLowerCase();sessionStorage.setItem("ac_q",$("#q").value);const tn=t.replace(",",".").replace(/\s/g,"");
+    const F=A.filter(a=>(!fs||supKey(a.tiers)===fs)&&(!fm||achatBaseM(a)===fm)&&(!t||[a.tiers,a.numero].join(" ").toLowerCase().includes(t)||String(achatTtc(a).toFixed(2)).startsWith(tn)))
+      .sort((a,b)=>String(b.dateFacture||"").localeCompare(String(a.dateFacture||"")));
+    const tt=F.reduce((s,a)=>s+achatTtc(a),0),tv=F.reduce((s,a)=>s+achatTvaEff(a),0);
+    $("#T").innerHTML=`<div class="card kp"><div><span>${F.length} facture${F.length>1?"s":""} · TTC</span><b>${eur(Math.round(tt*100))}</b></div><div><span>dont TVA</span><b>${eur(Math.round(tv*100))}</b></div></div>`;
+    $("#L").innerHTML=F.length?F.map(a=>`<div class="item"><div class="grow"><div class="t">${esc(a.tiers||a.fichier||"?")}</div><div class="s">${esc((a.numero||"sans n°")+" · "+fdate(a.dateFacture||a.datePaiement))}</div></div><div style="text-align:right"><div class="t">${eur(Math.round(achatTtc(a)*100))}</div><div class="s">TVA ${eur(Math.round(achatTvaEff(a)*100))}</div></div>${achatJustif(a)?"":'<span class="pill warn">à recevoir</span>'}</div>`).join(""):`<div class="empty">Aucune facture.</div>`};
+  $("#q").oninput=draw;draw()}
+
+/* ---- chiffres du mois ---- */
+function viewChiffres(){head("J2CP · Chiffres");tabbar("/k");if(!DATA)return noData();
+  const T=treso(),cur=mOf(today());const months=[];let m=cur;for(let i=0;i<4;i++){months.push(m);const [y,mm]=m.split("-").map(Number);m=mm===1?(y-1)+"-12":y+"-"+String(mm-1).padStart(2,"0")}
+  const docs=all("doc").filter(d=>d.type!=="devis"&&d.number);const A=all("achat");
+  const per=mm=>{const v=docs.filter(d=>d.type==="avoir"?mOf(d.date)===mm:d.status==="payee"&&mOf(d.paidAt)===mm).map(invInfo);
+    const o={n:v.length,ttc:0,ht:0,tva:0,md:0,mo:0};v.forEach(i=>{o.ttc+=i.ttc;o.ht+=i.ht;o.tva+=i.tva;o.md+=i.htMd;o.mo+=i.htMo});
+    o.ded=A.filter(a=>!a.autoliq&&achatDedM(a)===mm).reduce((s,a)=>s+Math.round(achatTvaEff(a)*100),0);o.urs=urssafEst(o.md,o.mo);return o};
+  const due=docs.filter(d=>d.status!=="payee"&&d.type!=="avoir").reduce((s,d)=>s+invInfo(d).ttc,0);
+  const pend=A.filter(a=>!achatJustif(a)&&achatTvaEff(a)>0);
+  $("#app").innerHTML=`<div id="bar" class="bar"></div>
+  <div class="card kp">${T.bank&&T.bank.balance!=null?`<div><span>Banque au ${fdate(T.bank.date)}</span><b>${eu0(T.bank.balance)}</b></div>`:""}<div><span>À encaisser</span><b>${eu0(due)}</b></div></div>
+  ${months.map(mm=>{const o=per(mm);const sol=o.tva-o.ded;const decT=T.tvaUntil&&mm<=T.tvaUntil,decU=T.cotUntil&&mm<=T.cotUntil;
+    return `<div class="card"><h2 style="display:flex;justify-content:space-between"><span>${mLabel(mm)}${mm===cur?" (en cours)":""}</span></h2>
+    <div class="row2"><span>Encaissé (${o.n} règlement${o.n>1?"s":""})</span><b>${eur(o.ttc)} TTC</b></div>
+    <div class="row2"><span>Chiffre d'affaires HT</span><b>${eur(o.ht)}</b></div>
+    <div class="row2"><span>TVA collectée − déductible</span><b>${eur(o.tva)} − ${eur(o.ded)}</b></div>
+    <div class="row2 big"><span>${sol>=0?"TVA à payer":"Crédit de TVA"} ${decT?'<span class="pill ok">déclarée</span>':""}</span><b>${eur(Math.abs(sol))}</b></div>
+    <div class="row2"><span>URSSAF estimée ${decU?'<span class="pill ok">déclarée</span>':""}</span><b>${eur(o.urs)}</b></div></div>`}).join("")}
+  ${pend.length?`<div class="card"><h2>Factures fournisseurs à recevoir</h2>${pend.map(a=>`<div class="row2"><span>${esc(a.tiers||"?")} · ${fdate(a.dateFacture||a.datePaiement)}</span><b>TVA ${eur(Math.round(achatTvaEff(a)*100))}</b></div>`).join("")}</div>`:""}
+  <p class="muted" style="font-size:13px;text-align:center">Estimations faites avec tes données de la dernière synchro. Pour déclarer, la référence reste l'appli du PC.</p>`;
+  setBar()}
 
 /* démarrage */
 (async()=>{try{DATA=await kvGet("data")||null;META=await kvGet("meta")||null;OUT=await outAll()}catch(e){}route()})();
