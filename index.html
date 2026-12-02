@@ -398,9 +398,9 @@ function achatDedM(a){if(!achatJustif(a))return "";if(a.ca3m)return a.ca3m;const
 const supKey=t=>String(t||"?").normalize("NFD").replace(/[̀-ͯ]/g,"").toLowerCase().replace(/\(.*$/,"").split(/[^a-z0-9]+/).filter(x=>x.length>=4)[0]||String(t||"?").toLowerCase();
 
 /* barre d'onglets */
-const TABS=[["/","Clients","👤"],["/d","Devis","📋"],["/f","Factures","🧾"],["/a","Achats","📦"],["/k","Chiffres","📊"]];
+const TABS=[["/","Clients","👤"],["/d","Devis","📋"],["/f","Factures","🧾"],["/a","Achats","📦"],["/k","Chiffres","📊"],["depannage/","Dépannage","🔧"]];
 function tabbar(cur){let t=document.getElementById("tabs");if(!t){t=document.createElement("nav");t.id="tabs";document.body.appendChild(t)}
-  t.innerHTML=TABS.map(([h,l,i])=>`<a href="#${h}" class="${cur===h?"on":""}"><span aria-hidden="true">${i}</span>${l}</a>`).join("")}
+  t.innerHTML=TABS.map(([h,l,i])=>`<a href="${h[0]==="/"?"#"+h:h}" class="${cur===h?"on":""}"><span aria-hidden="true">${i}</span>${l}</a>`).join("")}
 function noData(){$("#app").innerHTML=`<div id="bar" class="bar"></div><div class="card"><p style="margin-top:0">Touche « Synchro » pour charger tes données.</p></div>`;setBar()}
 const chips=(key,opts,cur)=>`<div class="chips">${opts.map(([k,l])=>`<button type="button" class="chip ${cur===k?"on":""}" data-chip="${key}" data-v="${k}">${l}</button>`).join("")}</div>`;
 const bindChips=(fn)=>document.querySelectorAll("[data-chip]").forEach(b=>b.onclick=()=>{sessionStorage.setItem(b.dataset.chip,b.dataset.v);fn()});
